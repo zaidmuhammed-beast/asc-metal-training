@@ -293,18 +293,32 @@ app.use((err, req, res, next) => {
 });
 
 // ---------------------------------------------------------------- boot
+// The ADMIN_EMAIL / ADMIN_PASSWORD settings are the source of truth: the admin
+// account is created, or its password updated, to match them on every start.
+const envValue = v => String(v || '').trim().replace(/^(['"])(.*)\1$/, '$2');
+
 async function ensureAdmin() {
-  const email = process.env.ADMIN_EMAIL || 'admin@example.com';
-  const password = process.env.ADMIN_PASSWORD || 'change-me-now';
-  // Never create a guessable admin on a deployed site.
-  if (process.env.STORAGE === 'blobs' && !process.env.ADMIN_PASSWORD) {
-    console.warn('[setup] ADMIN_PASSWORD is not set, so no admin account was created.');
+  const email = envValue(process.env.ADMIN_EMAIL) || 'admin@example.com';
+  const password = envValue(process.env.ADMIN_PASSWORD);
+  if (!password) {
+    // Never create a guessable admin on a deployed site.
+    if (process.env.STORAGE === 'blobs') {
+      console.warn('[setup] ADMIN_PASSWORD is not set, so there is no admin login.');
+      return;
+    }
+    if (await db.hasAdmin()) return;
+    await db.insertUser({ role: 'admin', email, firstName: 'Admin', lastName: '', passwordHash: auth.hashPassword('change-me-now') });
+    if (process.env.NODE_ENV !== 'test') console.warn(`[setup] Created admin ${email} with the default password "change-me-now". Set ADMIN_EMAIL / ADMIN_PASSWORD before going live.`);
     return;
   }
-  if (await db.findUserByEmail(email) || await db.hasAdmin()) return;
-  await db.insertUser({ role: 'admin', email, firstName: 'Admin', lastName: '', passwordHash: auth.hashPassword(password) });
-  if (!process.env.ADMIN_PASSWORD && process.env.NODE_ENV !== 'test') {
-    console.warn(`[setup] Created admin ${email} with the default password "${password}". Set ADMIN_EMAIL / ADMIN_PASSWORD before going live.`);
+  const existing = await db.findUserByEmail(email);
+  if (!existing) {
+    await db.insertUser({ role: 'admin', email, firstName: 'Admin', lastName: '', passwordHash: auth.hashPassword(password) });
+  } else if (existing.role !== 'admin') {
+    console.warn(`[setup] ${email} is registered as a candidate, so it cannot be the admin login. Use a different ADMIN_EMAIL.`);
+  } else if (!auth.verifyPassword(password, existing.passwordHash)) {
+    existing.passwordHash = auth.hashPassword(password);
+    await db.saveUser(existing);
   }
 }
 

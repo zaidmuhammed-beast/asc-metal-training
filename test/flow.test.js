@@ -118,3 +118,17 @@ test('weak candidate is not progressed', async t => {
   }
   assert.equal(last.body.candidate.result.status, 'not_progressed');
 });
+
+test('admin login follows ADMIN_EMAIL / ADMIN_PASSWORD when they change', async t => {
+  process.env.ADMIN_PASSWORD = '"new-password"'; // quotes pasted by mistake are ignored
+  const fresh = require.resolve('../server');
+  delete require.cache[fresh];
+  const app2 = require('../server');
+  const server = app2.listen(0);
+  t.after(() => { server.close(); process.env.ADMIN_PASSWORD = 'admin-password'; });
+  const c = client(`http://127.0.0.1:${server.address().port}`);
+  let r = await c('POST', '/api/auth/login', { email: ' Admin@Test.local ', password: 'new-password' });
+  assert.equal(r.body.role, 'admin');
+  r = await c('POST', '/api/auth/login', { email: 'admin@test.local', password: 'admin-password' });
+  assert.equal(r.status, 401);
+});
