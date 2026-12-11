@@ -44,8 +44,13 @@ async function load() {
 
 function go(view) {
   $$('.nav-item[data-view]').forEach(n => n.classList.toggle('active', n.dataset.view === view));
-  $('#tb-title').textContent = view === 'settings' ? 'Scoring rules' : 'Candidates';
-  (view === 'settings' ? renderSettings : renderCandidates)();
+  const views = {
+    candidates: ['Candidates', renderCandidates], courses: ['Courses', renderCourses],
+    calculator: ['Weight calculator', renderAdminCalculator], settings: ['Scoring rules', renderSettings]
+  };
+  const [title, render] = views[view] || views.candidates;
+  $('#tb-title').textContent = title;
+  render();
 }
 
 // ------------------------------------------------------------------ list
@@ -179,6 +184,7 @@ async function renderSettings() {
         <div class="row2">${num('t-short', 'Shortlist at or above', s.thresholds.shortlist, 'Invited to final interview')}${num('t-rev', 'Review at or above', s.thresholds.review, 'Below this: not progressed')}</div>
         <div class="row2">${num('t-minr', 'Minimum resume score', s.thresholds.minResume)}${num('t-mina', 'Minimum assessment score', s.thresholds.minAssessment)}</div>
         <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="fb" ${s.showAnswerFeedback ? 'checked' : ''}/> Show candidates whether each answer was correct</label>
+        <label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="calc-on" ${s.showCalculator !== false ? 'checked' : ''}/> Let candidates use the weight calculator</label>
       </div>
       <div class="card">
         <h3>Resume profile</h3><p class="muted" style="margin-bottom:12px">Role title, skills/keywords, education levels and certifications used to score resumes (JSON).</p>
@@ -200,6 +206,7 @@ async function renderSettings() {
         weights: { resume: +$('#w-res').value, assessment: +$('#w-ass').value },
         thresholds: { shortlist: +$('#t-short').value, review: +$('#t-rev').value, minResume: +$('#t-minr').value, minAssessment: +$('#t-mina').value },
         showAnswerFeedback: $('#fb').checked,
+        showCalculator: $('#calc-on').checked,
         resumeProfile: profile
       } });
       msg('Rules saved.', true);

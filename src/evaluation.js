@@ -13,7 +13,8 @@ function assessmentScore(candidate) {
   let correct = 0, answered = 0;
   const perModule = settings.courses().map(m => {
     const p = candidate.progress?.[m.id] || {};
-    const answers = Object.values(p.answers || {});
+    // Only questions that still exist count (admins can edit the course).
+    const answers = m.checkpoints.map(cp => p.answers?.[cp.id]).filter(Boolean);
     const c = answers.filter(a => a.correct).length;
     correct += c; answered += answers.length;
     return { id: m.id, title: m.title, correct: c, total: m.checkpoints.length, completed: !!p.completed };

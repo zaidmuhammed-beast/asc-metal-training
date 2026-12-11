@@ -11,6 +11,7 @@
     "minAssessment": 60
   },
   "showAnswerFeedback": true,
+  "showCalculator": true,
   "resumeProfile": {
     "weights": {
       "skills": 45,

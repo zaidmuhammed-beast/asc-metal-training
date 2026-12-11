@@ -17,13 +17,15 @@ async function api(path, opts = {}) {
 }
 
 const COLORS = { al: 'var(--al)', ss: 'var(--ss)', cu: 'var(--cu)', br: 'var(--br)', pb: 'var(--pb)' };
+const PALETTE = Object.values(COLORS);
+const colorOf = m => COLORS[m.id] || PALETTE[Math.max(0, S.modules.indexOf(m)) % PALETTE.length];
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
 const ICON_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
 const ICON_LOCK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const PLAY = '<svg viewBox="0 0 20 20" fill="currentColor"><polygon points="5,3 18,10 5,17"/></svg>';
 const PAUSE = '<svg viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="3" width="4" height="14"/><rect x="12" y="3" width="4" height="14"/></svg>';
 
-const S = { me: null, role: '', modules: [], view: 'overview', player: null };
+const S = { me: null, role: '', modules: [], view: 'overview', player: null, showCalculator: true };
 
 // ------------------------------------------------------------------ auth
 function showAuth(mode = 'signin') {
@@ -68,7 +70,8 @@ $('#logout').addEventListener('click', async () => {
 // ------------------------------------------------------------------ shell
 async function refresh() {
   const [me, mods] = await Promise.all([api('/api/me'), api('/api/modules')]);
-  S.me = me.candidate; S.role = me.role; S.modules = mods.modules;
+  S.me = me.candidate; S.role = me.role; S.modules = mods.modules; S.showCalculator = me.showCalculator;
+  $('#nav-calc').classList.toggle('hidden', !S.showCalculator);
   const c = S.me;
   $('#tb-avatar').textContent = (c.firstName[0] + (c.lastName[0] || '')).toUpperCase();
   $('#tb-name').textContent = `${c.firstName} ${c.lastName}`;
@@ -95,14 +98,15 @@ function nextStepView() {
 
 $$('.nav-item[data-view]').forEach(n => n.addEventListener('click', () => go(n.dataset.view)));
 
-const TITLES = { overview: 'My application', resume: 'Resume', assessment: 'Video assessment', module: 'Video assessment', results: 'Results' };
+const TITLES = { overview: 'My application', resume: 'Resume', assessment: 'Video assessment', module: 'Video assessment', results: 'Results', calculator: 'Weight calculator' };
 
 function go(view, arg) {
   stopPlayer();
   S.view = view;
   $('#tb-title').textContent = TITLES[view];
   $$('.nav-item[data-view]').forEach(n => n.classList.toggle('active', n.dataset.view === (view === 'module' ? 'assessment' : view)));
-  ({ overview: renderOverview, resume: renderResume, assessment: renderAssessment, module: renderModule, results: renderResults })[view](arg);
+  if (view === 'calculator' && !S.showCalculator) view = 'overview';
+  ({ overview: renderOverview, resume: renderResume, assessment: renderAssessment, module: renderModule, results: renderResults, calculator: renderCalculator })[view](arg);
   window.scrollTo(0, 0);
 }
 
@@ -211,12 +215,12 @@ function renderAssessment() {
   $('#view').innerHTML = `
     ${!c.resume ? '<div class="alert info">Upload your resume first — the videos unlock once it has been scored.</div>' : ''}
     ${c.result ? '<div class="alert ok">Assessment complete. You can rewatch any video, but answers can no longer be changed.</div>' : ''}
-    <p class="lead">Five short videos, in order. Each one pauses at <b>3 questions</b> — answer to continue. You can't skip ahead past an unanswered question, and each question has one attempt.</p>
+    <p class="lead">${S.modules.length} short video${S.modules.length === 1 ? '' : 's'}, in order. Each one pauses at question points — answer to continue. You can't skip ahead past an unanswered question, and each question has one attempt.</p>
     <div class="mod-grid">${S.modules.map((m, i) => {
       const [cls, label] = moduleStatus(m);
       const answered = m.checkpoints.filter(cp => cp.answered).length;
       return `<div class="mod-card ${m.locked ? 'locked' : ''}" data-id="${m.id}">
-        <div class="mod-banner" style="--c:${COLORS[m.id] || 'var(--navy-mid)'}">${m.locked ? `<div class="lock">${ICON_LOCK}</div>` : ''}
+        <div class="mod-banner" style="--c:${colorOf(m)}">${m.locked ? `<div class="lock">${ICON_LOCK}</div>` : ''}
           <div class="mod-num">Video ${String(i + 1).padStart(2, '0')}</div><div class="mod-title">${esc(m.title)}</div></div>
         <div class="mod-body">
           <div class="chips">${m.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
@@ -235,7 +239,7 @@ function stopPlayer() {
   const P = S.player;
   if (!P) return;
   clearInterval(P.timer); clearInterval(P.sync);
-  if (P.video) P.video.pause();
+  P.src?.destroy();
   if (!P.finished && P.maxWatched > 0 && !S.me?.result) api(`/api/modules/${P.m.id}/progress`, { body: { position: P.maxWatched } }).catch(() => {});
   S.player = null;
 }
@@ -245,7 +249,7 @@ function renderModule(id) {
   const idx = S.modules.indexOf(m);
   const P = S.player = {
     m, pos: m.completed ? 0 : m.maxWatched, maxWatched: m.completed ? m.durationSec : m.maxWatched,
-    playing: false, speed: 1, timer: null, sync: null, overlay: false, finished: false, video: null
+    playing: false, speed: 1, timer: null, sync: null, overlay: false, finished: false, src: null, ready: false
   };
   const answered = cp => !!cp.answered;
   const nextCp = () => m.checkpoints.find(cp => !answered(cp));
@@ -253,9 +257,10 @@ function renderModule(id) {
   $('#view').innerHTML = `
     <div class="player-layout">
       <div>
-        <div class="player" id="player" style="--c:${COLORS[m.id] || 'var(--navy-mid)'}">
-          ${m.videoUrl ? `<video id="video" src="${esc(m.videoUrl)}" playsinline preload="metadata"></video>`
+        <div class="player" id="player" style="--c:${colorOf(m)}">
+          ${m.videoUrl ? '<div class="media" id="media"></div><div class="shield" id="shield"></div>'
                        : '<div class="slide"><div class="k" id="sl-k"></div><h2 id="sl-h"></h2><p id="sl-p"></p></div>'}
+          <div class="player-msg hidden" id="player-msg"></div>
           <button class="big-play" id="big-play" aria-label="Play">${PLAY.replace('currentColor', 'white')}</button>
           <div class="cp-overlay hidden" id="overlay"></div>
         </div>
@@ -281,12 +286,19 @@ function renderModule(id) {
           ${S.modules.map((x, i) => `<div class="li" style="${x.locked ? 'color:var(--muted)' : 'cursor:pointer'}" data-mod="${x.locked ? '' : x.id}">
             <span class="ring ${x.completed ? 'done' : x.id === m.id ? 'cur' : ''}">${x.completed ? '✓' : i + 1}</span>${esc(x.title)}</div>`).join('')}
         </div>
+        ${S.showCalculator ? '<div class="card side-calc"><h3>Weight calculator</h3><p class="muted" style="font-size:12px;margin-bottom:10px">Look up stock weights while you watch.</p><div id="side-calc"></div></div>' : ''}
       </div>
     </div>`;
   $$('[data-mod]').forEach(el => el.dataset.mod && (el.onclick = () => go('module', el.dataset.mod)));
 
-  P.video = $('#video');
   const dur = m.durationSec;
+  if (S.showCalculator) renderWeightCalculator($('#side-calc'), { compact: true });
+  P.src = createVideoSource($('#media'), m);
+  P.src.onEnded = () => { if (P.playing) tick(dur); };
+  const msg = text => { $('#player-msg').textContent = text; $('#player-msg').classList.toggle('hidden', !text); };
+  if (m.videoUrl) msg('Loading video…');
+  P.src.ready.then(() => { P.ready = true; P.src.seek(P.pos); msg(''); draw(); },
+    err => { msg(err.message || 'The video could not be loaded.'); draw(); });
 
   function renderQList() {
     $('#q-list').innerHTML = m.checkpoints.map((cp, i) => {
@@ -303,7 +315,7 @@ function renderModule(id) {
     $('#fill').style.width = `${(P.pos / dur) * 100}%`;
     $('#watched').style.width = `${(P.maxWatched / dur) * 100}%`;
     $('#pp').innerHTML = P.playing ? PAUSE : PLAY;
-    $('#big-play').classList.toggle('hidden', P.playing || P.overlay);
+    $('#big-play').classList.toggle('hidden', P.playing || P.overlay || !P.ready);
     if (!m.videoUrl) {
       const ch = [...m.chapters].reverse().find(c => P.pos >= c.at) || m.chapters[0];
       $('#sl-k').textContent = `${m.title} · Part ${m.chapters.indexOf(ch) + 1} of ${m.chapters.length}`;
@@ -314,7 +326,7 @@ function renderModule(id) {
 
   function setPos(t) {
     P.pos = Math.min(Math.max(t, 0), dur);
-    if (P.video && Math.abs(P.video.currentTime - P.pos) > 0.3) P.video.currentTime = P.pos;
+    if (P.ready && Math.abs(P.src.time() - P.pos) > 0.3) P.src.seek(P.pos);
   }
 
   function tick(t) {
@@ -327,30 +339,38 @@ function renderModule(id) {
   }
 
   function play() {
-    if (P.overlay) return;
+    if (P.overlay || !P.ready || P.playing) return;
     if (P.pos >= dur) setPos(0);
     P.playing = true;
-    if (P.video) { P.video.playbackRate = P.speed; P.video.play().catch(() => { P.playing = false; draw(); }); }
-    else { const step = 0.25; P.timer = setInterval(() => tick(P.pos + step * P.speed), step * 1000); }
+    P.src.setRate(P.speed);
+    P.src.play();
+    const startedAt = Date.now(), startPos = P.src.time();
+    P.timer = setInterval(() => {
+      let t = P.src.time();
+      // Tell the candidate if the video never starts (e.g. blocked by the host).
+      if (m.videoUrl && t <= startPos + 0.1 && Date.now() - startedAt > 12000) {
+        msg('The video hasn\'t started. Check your connection and press play again — if it still won\'t play, contact us.');
+      }
+      // Never let the video run past what has been unlocked by answering.
+      if (t > P.maxWatched + 3) { P.src.seek(P.maxWatched); t = P.maxWatched; }
+      tick(t);
+    }, 250);
     if (!S.me.result) P.sync = setInterval(() => api(`/api/modules/${m.id}/progress`, { body: { position: P.maxWatched } }).catch(() => {}), 5000);
     draw();
   }
   function pause() {
     P.playing = false;
+    if (m.videoUrl && P.ready) msg('');
     clearInterval(P.timer); clearInterval(P.sync);
-    if (P.video) P.video.pause();
+    P.src.pause();
     draw();
   }
 
-  if (P.video) {
-    P.video.addEventListener('timeupdate', () => { if (P.playing) tick(P.video.currentTime); });
-    P.video.addEventListener('seeking', () => { if (P.video.currentTime > P.maxWatched + 0.5) P.video.currentTime = P.maxWatched; });
-    P.video.addEventListener('ended', () => tick(dur));
-    P.video.addEventListener('click', () => (P.playing ? pause() : play()));
-  }
+  const shield = $('#shield');
+  if (shield) shield.onclick = () => (P.playing ? pause() : play());
   $('#pp').onclick = () => (P.playing ? pause() : play());
   $('#big-play').onclick = play;
-  $('#speed').onchange = e => { P.speed = Number(e.target.value); if (P.video) P.video.playbackRate = P.speed; if (P.playing && !P.video) { pause(); play(); } };
+  $('#speed').onchange = e => { P.speed = Number(e.target.value); P.src.setRate(P.speed); };
   $('#track').onclick = e => {
     const r = e.currentTarget.getBoundingClientRect();
     const t = ((e.clientX - r.left) / r.width) * dur;
@@ -424,9 +444,16 @@ function renderModule(id) {
     const t = $('#to-results'); if (t) t.onclick = () => go('results');
   }
 
-  if (P.video) P.video.currentTime = P.pos;
   renderQList(); draw();
   if (m.completed) showDone();
+}
+
+// ------------------------------------------------------------------ calculator
+function renderCalculator() {
+  $('#view').innerHTML = `
+    <p class="lead">Look up the weight of any stocked size. Bars are priced by weight per metre, sheets by weight per sheet.</p>
+    <div class="card" style="max-width:760px"><div id="calc"></div></div>`;
+  renderWeightCalculator($('#calc'));
 }
 
 // ------------------------------------------------------------------ results

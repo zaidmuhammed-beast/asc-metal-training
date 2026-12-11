@@ -6,6 +6,7 @@
 //   sessions/<token>      login sessions
 //   resumes/<id><ext>     uploaded resume files
 //   settings              admin-edited scoring rules
+//   courses               admin-edited videos and questions
 const crypto = require('crypto');
 const store = require('./store');
 
@@ -42,6 +43,9 @@ module.exports = {
   deleteSession: token => store.delete(`sessions/${token}`),
   getSettings: () => store.get('settings'),
   setSettings: s => store.set('settings', s),
+  getCourses: () => store.get('courses'),
+  setCourses: c => store.set('courses', c),
+  deleteCourses: () => store.delete('courses'),
   getResume: name => store.get(`resumes/${name}`, 'buffer'),
   setResume: (name, buf) => store.set(`resumes/${name}`, buf),
   deleteResume: name => store.delete(`resumes/${name}`)

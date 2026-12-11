@@ -125,7 +125,8 @@ app.post('/api/auth/logout', wrap(async (req, res) => { await auth.destroySessio
 const candidate = auth.requireRole('candidate');
 
 app.get('/api/me', candidate, (req, res) => {
-  res.json({ candidate: candidateSummary(req.user), role: settings.get().role });
+  const cfg = settings.get();
+  res.json({ candidate: candidateSummary(req.user), role: cfg.role, showCalculator: cfg.showCalculator !== false });
 });
 
 app.post('/api/resume', candidate, upload.single('resume'), wrap(async (req, res) => {
@@ -258,6 +259,18 @@ app.get('/api/admin/settings', admin, (req, res) => res.json({ settings: setting
 app.put('/api/admin/settings', admin, wrap(async (req, res) => {
   try { res.json({ settings: await settings.update(req.body || {}) }); }
   catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
+// Course editor: videos, slides and questions (including correct answers).
+app.get('/api/admin/courses', admin, (req, res) => res.json({ modules: settings.courses() }));
+
+app.put('/api/admin/courses', admin, wrap(async (req, res) => {
+  try { res.json({ modules: await settings.updateCourses(req.body?.modules) }); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+}));
+
+app.post('/api/admin/courses/reset', admin, wrap(async (req, res) => {
+  res.json({ modules: await settings.resetCourses() });
 }));
 
 // Re-run scoring for everyone with the current settings (overrides are kept).

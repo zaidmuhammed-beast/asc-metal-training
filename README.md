@@ -7,7 +7,9 @@ A candidate portal that screens job applicants automatically:
 3. **Video assessment.** Five training videos unlock in order. Each video **pauses automatically at question markers** and the candidate answers on the spot. There is one attempt per question, and they can't skip past a question they haven't answered (enforced on the server, not just in the browser).
 4. **Results.** When the last video is finished, the resume and assessment scores are combined. The candidate is automatically **shortlisted for the final interview**, sent for **review**, or **not progressed**. They see the result right away and a notification is queued.
 
-Recruiters use `/admin.html` to see every candidate with their scores. They can filter by shortlist or review, look at the resume evidence and each answer, download the resume, override a decision, change the scoring rules and export a CSV.
+Recruiters use `/admin.html` to see every candidate with their scores. They can filter by shortlist or review, look at the resume evidence and each answer, download the resume, override a decision, change the scoring rules and export a CSV. Under **Courses & questions** they can add, edit, reorder or delete videos and questions without touching code.
+
+A **weight calculator** (stocked sizes and weights for aluminium, stainless steel, copper, brass and phosphor bronze) is available to recruiters and, unless switched off under Scoring rules, to candidates as a page and beside each video.
 
 The visual design follows the original *ASC Metals Training Portal* prototype.
 
@@ -41,11 +43,18 @@ npm test     # resume scoring + full candidate journey (API level)
 
 | What | Where |
 |---|---|
-| Videos, chapters and questions | `config/courses.json` |
+| Videos, slides and questions | **Admin → Courses & questions** (the sample course in `config/courses.json` is used until you save changes) |
 | Role profile, score weights, shortlist thresholds | `config/screening.json` (defaults), editable in **Admin → Scoring rules** |
 | Data (accounts, scores, uploaded resumes, outbox) | Netlify Blobs when deployed; `data/` folder locally (set `DATA_DIR` to move it) |
 
-**Adding real videos.** In `config/courses.json`, set each module's `videoUrl` to a hosted MP4 and `durationSec` to its real length, then set each question's `at` (seconds) to where the video should pause. Until a `videoUrl` is set, the module plays the built-in narrated-slide player (driven by `chapters`), so the whole flow can be demoed without footage. Correct answers (`answerIndex`) are never sent to the browser.
+**Adding your own videos.** In **Admin → Courses & questions**, click **Add a video** (or **Edit** on an existing one) and paste either:
+
+- a **YouTube** link. The video must be public or unlisted, with embedding allowed (the default).
+- a direct link to a video **file** (`.mp4`/`.webm`), for example from your website, Vimeo's download link, Bunny or S3.
+
+Click **Check link & detect length** to confirm the link works and fill in the length. Then add questions: the time the video should pause, the question, 2–6 answers (tick the correct one) and an optional explanation. Leave the link empty to show text slides instead of a video. Correct answers are never sent to candidates' browsers.
+
+Editing a course takes effect immediately for candidates who haven't finished. Editing a question keeps the answers already given to it; deleting a question removes it from scoring. Results already issued only change if you click **Re-score everyone**.
 
 **How the decision is made** (all numbers are editable):
 
