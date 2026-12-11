@@ -4,6 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>ASC Metals — Candidate Portal</title>
+<link rel="icon" type="image/png" href="favicon.png"/>
 <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
@@ -11,7 +12,7 @@
 <!-- ============ AUTH ============ -->
 <div id="auth" class="auth-shell hidden">
   <div class="auth-visual">
-    <div class="logo-row"><div class="logo-mark">ASC</div><div class="brand">Metals Careers<span>Candidate Portal</span></div></div>
+    <div class="logo-row"><img class="logo-img" src="logo.png" alt="ASC Metals" width="264" height="106"/><div class="brand">Careers<span>Candidate Portal</span></div></div>
     <h1 class="auth-heading">Show us what you <em>know.</em></h1>
     <p class="auth-copy">Apply online in four simple steps. Short training videos pause for questions as you watch — no interview nerves, just you and the material.</p>
     <div class="auth-steps">
@@ -22,6 +23,7 @@
     </div>
   </div>
   <div class="auth-panel">
+    <img class="logo-img mobile-logo" src="logo.png" alt="ASC Metals" width="264" height="106"/>
     <form id="signin-form" novalidate>
       <div class="tag">Welcome back</div>
       <div class="auth-title">Sign in</div>
@@ -60,7 +62,7 @@
 <!-- ============ APP ============ -->
 <div id="app" class="app-shell hidden">
   <aside class="sidebar">
-    <div class="logo-row"><div class="logo-mark">ASC</div><div class="brand">Metals Careers<span>Candidate Portal</span></div></div>
+    <div class="logo-row"><img class="logo-img" src="logo.png" alt="ASC Metals" width="264" height="106"/><div class="brand">Careers<span>Candidate Portal</span></div></div>
     <nav class="nav">
       <div class="nav-item" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span class="lbl">My application</span></div>
       <div class="nav-item" data-view="resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="lbl">Resume</span><span class="pill" id="pill-resume"></span></div>

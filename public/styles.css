@@ -272,3 +272,14 @@ td.num { font-variant-numeric: tabular-nums; font-weight: 600; }
 .hint { font-size: 11.5px; color: var(--muted); }
 .sticky-save { position: sticky; bottom: 0; background: var(--page-bg); padding: 12px 0; margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border); z-index: 5; }
 @media (max-width: 600px) { .row3 { grid-template-columns: 1fr; } }
+
+/* ---------- company logo ---------- */
+.logo-img { display: block; width: 150px; height: auto; flex-shrink: 0; border-radius: 3px; }
+.auth-visual .logo-img { width: 200px; }
+.sidebar .logo-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+.sidebar .logo-img { width: 128px; }
+.sidebar .brand { font-size: 15px; }
+.sidebar .brand span { margin-top: 2px; }
+.mobile-logo { display: none; }
+@media (max-width: 900px) { .mobile-logo { display: block; width: 150px; margin-bottom: 1.6rem; } }
+@media (max-width: 860px) { .sidebar .logo-row { align-items: center; } .sidebar .logo-img { width: 50px; } }
