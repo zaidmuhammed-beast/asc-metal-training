@@ -5,17 +5,17 @@
       "id": "al",
       "title": "Aluminium",
       "tags": ["Sheet", "Bar", "Tube", "Treadplate"],
-      "videoUrl": "",
-      "durationSec": 120,
+      "videoUrl": "https://youtu.be/qD5PMs9KTp4",
+      "durationSec": 238,
       "chapters": [
-        { "at": 0, "title": "What is aluminium?", "text": "A lightweight, non-magnetic metal — roughly a third of the weight of steel. A natural oxide layer gives it good corrosion resistance." },
-        { "at": 40, "title": "Forms we stock", "text": "Sheet, round bar, square bar, flat bar, tube, angle and treadplate. Bar is sold by weight per metre." },
-        { "at": 80, "title": "Reading the weight chart", "text": "1\" round bar weighs 1.414 kg/m. A 3mm sheet at 2m × 1m weighs about 16.3 kg." }
+        { "at": 0, "title": "What is aluminium?", "text": "A lightweight, non-magnetic metal with good corrosion resistance. Grades are identified by a four-digit alloy number." },
+        { "at": 80, "title": "Reading the alloy number", "text": "6000-series (e.g. 6082, 6063): magnesium + silicon, good strength, easy to machine — most bar, angle and box section. 5000-series (e.g. 5083): magnesium, excellent corrosion resistance — sheet for tanks, boats, cladding. 1000-series: closest to pure aluminium, very soft." },
+        { "at": 160, "title": "Forms and weights", "text": "Sheet, bar, tube, angle and treadplate. Bar is sold by weight per metre — 1\" round bar weighs 1.414 kg/m." }
       ],
       "checkpoints": [
-        { "id": "al-1", "at": 35, "question": "Compared with steel, aluminium is roughly…", "options": ["The same weight", "One third of the weight", "Twice the weight", "Ten times lighter"], "answerIndex": 1, "explanation": "Aluminium is roughly a third of the weight of steel." },
-        { "id": "al-2", "at": 75, "question": "How is aluminium bar normally priced and measured?", "options": ["By the sheet", "By weight per metre", "By the piece only", "By volume in litres"], "answerIndex": 1, "explanation": "Bar is sold by weight per metre (kg/m)." },
-        { "id": "al-3", "at": 112, "question": "What is the weight of a 1\" diameter aluminium round bar?", "options": ["0.796 kg/m", "1.414 kg/m", "2.202 kg/m", "1.083 kg/m"], "answerIndex": 1, "explanation": "1\" aluminium round bar = 1.414 kg/m." }
+        { "id": "al-1", "at": 70, "question": "Which alloy series is most commonly used for aluminium bar, angle and box section?", "options": ["1000-series", "5000-series", "6000-series", "7000-series"], "answerIndex": 2, "explanation": "6000-series alloys such as 6082 and 6063 (magnesium + silicon) are used for most bar, angle and box section." },
+        { "id": "al-2", "at": 150, "question": "A customer needs sheet for a boat or a tank with excellent corrosion resistance. Which grade fits best?", "options": ["5083 (5000-series)", "6082 (6000-series)", "1000-series", "Any grade — they are all the same"], "answerIndex": 0, "explanation": "5000-series alloys like 5083 have excellent corrosion resistance for marine and chemical use." },
+        { "id": "al-3", "at": 225, "question": "Which aluminium series is closest to pure aluminium — very soft but extremely corrosion resistant?", "options": ["1000-series", "5000-series", "6000-series", "2000-series"], "answerIndex": 0, "explanation": "1000-series is closest to pure aluminium: very soft, extremely corrosion resistant, low strength." }
       ]
     },
     {

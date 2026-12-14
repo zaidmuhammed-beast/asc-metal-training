@@ -51,7 +51,16 @@ test('candidate journey: signup → resume → videos → shortlisted', async t 
 
   r = await c('GET', '/api/modules');
   assert.equal(r.body.modules[0].locked, false);
-  assert.equal(r.body.modules[1].locked, true);
+  assert.ok(r.body.modules.slice(1).every(m => m.locked), 'only the first video is open');
+
+  // Later videos refuse progress and answers until the one before is completed.
+  const second = courses[1];
+  r = await c('POST', `/api/modules/${second.id}/progress`, { position: second.checkpoints[0].at });
+  assert.equal(r.status, 403);
+  r = await c('POST', `/api/modules/${second.id}/checkpoints/${second.checkpoints[0].id}`, { choice: second.checkpoints[0].answerIndex });
+  assert.equal(r.status, 403);
+  r = await c('POST', `/api/modules/${second.id}/complete`);
+  assert.equal(r.status, 403);
 
   // Cannot skip past the first question or answer ahead of the video.
   const first = courses[0];
@@ -76,6 +85,10 @@ test('candidate journey: signup → resume → videos → shortlisted', async t 
     await c('POST', `/api/modules/${m.id}/progress`, { position: m.durationSec });
     last = await c('POST', `/api/modules/${m.id}/complete`);
     assert.equal(last.status, 200);
+    // Completing a video unlocks exactly the next one.
+    const mods = (await c('GET', '/api/modules')).body.modules;
+    const idx = mods.findIndex(x => x.id === m.id);
+    mods.forEach((x, j) => assert.equal(x.locked, j > idx + 1, `after ${m.id}: ${x.id} locked=${x.locked}`));
   }
   assert.equal(last.body.allDone, true);
   const result = last.body.candidate.result;

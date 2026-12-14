@@ -106,6 +106,11 @@ function go(view, arg) {
   $('#tb-title').textContent = TITLES[view];
   $$('.nav-item[data-view]').forEach(n => n.classList.toggle('active', n.dataset.view === (view === 'module' ? 'assessment' : view)));
   if (view === 'calculator' && !S.showCalculator) view = 'overview';
+  // Videos open strictly in order: a locked one sends the candidate back to the list.
+  if (view === 'module') {
+    const target = S.modules.find(m => m.id === arg);
+    if (!target || target.locked) view = 'assessment';
+  }
   ({ overview: renderOverview, resume: renderResume, assessment: renderAssessment, module: renderModule, results: renderResults, calculator: renderCalculator })[view](arg);
   window.scrollTo(0, 0);
 }
@@ -204,7 +209,10 @@ function renderResume() {
 
 // ------------------------------------------------------------------ assessment grid
 function moduleStatus(m) {
-  if (m.locked) return ['locked', 'Locked'];
+  if (m.locked) {
+    const i = S.modules.indexOf(m);
+    return ['locked', !S.me.resume ? 'Locked — upload your resume first' : `Locked — finish Video ${String(i).padStart(2, '0')} first`];
+  }
   if (m.completed) return ['done', 'Completed'];
   if (m.maxWatched > 0) return ['progress', 'In progress'];
   return ['start', 'Not started'];
@@ -215,7 +223,7 @@ function renderAssessment() {
   $('#view').innerHTML = `
     ${!c.resume ? '<div class="alert info">Upload your resume first — the videos unlock once it has been scored.</div>' : ''}
     ${c.result ? '<div class="alert ok">Assessment complete. You can rewatch any video, but answers can no longer be changed.</div>' : ''}
-    <p class="lead">${S.modules.length} short video${S.modules.length === 1 ? '' : 's'}, in order. Each one pauses at question points — answer to continue. You can't skip ahead past an unanswered question, and each question has one attempt.</p>
+    <p class="lead">${S.modules.length} short video${S.modules.length === 1 ? '' : 's'}, in order — each video unlocks once you finish the one before it. Each one pauses at question points — answer to continue. You can't skip ahead past an unanswered question, and each question has one attempt.</p>
     <div class="mod-grid">${S.modules.map((m, i) => {
       const [cls, label] = moduleStatus(m);
       const answered = m.checkpoints.filter(cp => cp.answered).length;
