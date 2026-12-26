@@ -66,7 +66,8 @@ test('candidate journey: signup → resume → videos → shortlisted', async t 
   const first = courses[0];
   r = await c('POST', `/api/modules/${first.id}/progress`, { position: first.durationSec });
   assert.equal(r.body.maxWatched, first.checkpoints[0].at);
-  r = await c('POST', `/api/modules/${first.id}/checkpoints/${first.checkpoints[1].id}`, { choice: 0 });
+  const later = first.checkpoints.find(cp => cp.at > first.checkpoints[0].at);
+  r = await c('POST', `/api/modules/${first.id}/checkpoints/${later.id}`, { choice: 0 });
   assert.equal(r.status, 400);
   r = await c('POST', `/api/modules/${first.id}/complete`);
   assert.equal(r.status, 400);

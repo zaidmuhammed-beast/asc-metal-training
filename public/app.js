@@ -420,8 +420,14 @@ function renderModule(id) {
         box.textContent = r.correct === undefined ? 'Answer recorded.' : `${r.correct ? 'Correct!' : 'Not quite.'} ${r.explanation || ''}`;
         renderQList();
         const btn = $('#cp-submit');
-        btn.textContent = 'Continue video →'; btn.disabled = false;
-        btn.onclick = () => { ov.classList.add('hidden'); P.overlay = false; play(); };
+        // Several questions can share one pause point: go straight to the next one.
+        const following = nextCp();
+        const sameStop = following && following.at <= cp.at;
+        btn.textContent = sameStop ? 'Next question →' : 'Continue video →'; btn.disabled = false;
+        btn.onclick = () => {
+          if (sameStop) return askQuestion(following);
+          ov.classList.add('hidden'); P.overlay = false; play();
+        };
       } catch (e) {
         $('#cp-err').textContent = e.message; $('#cp-err').classList.remove('hidden');
         $('#cp-submit').disabled = false;
